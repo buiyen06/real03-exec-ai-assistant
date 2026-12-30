@@ -5,7 +5,7 @@ const origin = process.env.REAL03_ORIGIN;
 const email = process.env.REAL03_TEST_EMAIL;
 const password = process.env.REAL03_TEST_PASSWORD;
 if (!origin || !email || !password || !env.SUPABASE_URL ||
-  !/^https:\/\/proximaexec-real03\.[a-z0-9-]+\.workers\.dev$/.test(origin)) {
+  !/^https:\/\/proximaexec-(?:os|real03)\.[a-z0-9-]+\.workers\.dev$/.test(origin)) {
   throw new Error("Missing Real03 configuration");
 }
 const jwt = await login(env, email, password);

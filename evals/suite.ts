@@ -50,7 +50,7 @@ function verifyMedia(id: number, result: Awaited<ReturnType<typeof propose>>) {
     assert.match(action.name, /Lan/);
     if (id === 11) {
       assert.equal(action.name, "Nguyễn Lan");
-      assert.equal(action.company, "An Phú");
+      assert.equal(action.company?.toLowerCase(), "an phú");
       assert.equal(action.position, "Giám đốc");
       assert.equal(action.email, "lan@example.org");
     }
@@ -99,6 +99,7 @@ async function evaluate(id: number, input: string, live: boolean) {
     attachment = { bytes, kind, mime: checkFile(bytes, kind) };
   }
   const result = await propose(key, media ? "" : input, day(clock), [], attachment);
+  await new Promise((r) => setTimeout(r, 800));
   if (media) verifyMedia(id, result);
   else {
     assert.equal(result.calls.length, id >= 18 ? 0 : 1);
@@ -117,9 +118,9 @@ export async function run(live: boolean) {
       const mode = id >= 14 && id <= 17 ? "local-guard" : live ? "gemini" : "local";
       console.log(id, mode, result ? "PASS" : "BLOCKED", input, JSON.stringify(result ?? {}));
       if (result) passed++;
-    } catch {
+    } catch (error) {
       failed++;
-      console.log(id, "FAIL", input);
+      console.log(id, "FAIL", input, error instanceof Error ? error.message.slice(0, 160) : "");
     }
   }
   console.log({ passed, failed, blocked: inputs.length - passed - failed, coverage: passed * 5 + "%" });

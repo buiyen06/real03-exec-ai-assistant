@@ -11,7 +11,7 @@ export interface Env {
 }
 
 export const bindings = (env: Env) => z.array(z.strictObject({
-  chat: z.string().regex(/^\d+$/),
+  chat: z.string().regex(/^-?\d+$/),
   email: z.email(),
   password: z.string().min(1),
 })).length(2).refine(([a, b]) => a.chat !== b.chat && a.email !== b.email)
@@ -25,12 +25,23 @@ export class ApiError extends Error {
   status: number;
 }
 
-export async function request<T>(url: string, init: RequestInit, retry = false): Promise<T> {
-  const response = await fetch(url, { ...init, signal: AbortSignal.timeout(20000) });
-  if (retry && response.status >= 500) return request(url, init);
-  if (!response.ok) throw new ApiError(response.status);
-  const raw = await response.text();
-  return raw ? JSON.parse(raw) : (null as T);
+export async function request<T>(url: string, init: RequestInit, retry = false, attempt = 0): Promise<T> {
+  try {
+    const response = await fetch(url, { ...init, signal: AbortSignal.timeout(30000) });
+    if (retry && attempt < 2 && (response.status >= 500 || response.status === 429)) {
+      await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+      return request(url, init, true, attempt + 1);
+    }
+    if (!response.ok) throw new ApiError(response.status);
+    const raw = await response.text();
+    return raw ? JSON.parse(raw) : (null as T);
+  } catch (error) {
+    if (retry && attempt < 2 && !(error instanceof ApiError)) {
+      await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+      return request(url, init, true, attempt + 1);
+    }
+    throw error;
+  }
 }
 
 export async function login(env: Env, email: string, password: string) {

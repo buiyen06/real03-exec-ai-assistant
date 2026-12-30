@@ -72,7 +72,7 @@ bot.post("/webhook", async c => {
   const parsed = update.safeParse(await c.req.json());
   if (!parsed.success) return c.body(null, 400);
   const { message, update_id } = parsed.data;
-  if (message.from.id !== message.chat.id) return c.body(null, 403);
+  if (message.chat.type === "private" && message.from.id !== message.chat.id) return c.body(null, 403);
   const session = await bound(c.env, String(message.chat.id));
   if (!session) return c.text("Cuộc trò chuyện chưa được liên kết.", 403);
   const { tenant_id } = await session.tenant();

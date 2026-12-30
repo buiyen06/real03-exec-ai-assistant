@@ -2,7 +2,7 @@ import { login, Session, type Env } from "../src/repositories/session.ts";
 
 const env = process.env as unknown as Env;
 const origin = process.env.REAL03_ORIGIN ?? "";
-if (!/^https:\/\/proximaexec-real03\.[a-z0-9-]+\.workers\.dev$/.test(origin) ||
+if (!/^https:\/\/proximaexec-(?:os|real03)\.[a-z0-9-]+\.workers\.dev$/.test(origin) ||
   !env.SUPABASE_URL || !env.PUBLISHABLE_KEY) throw new Error("Missing Real03 environment");
 
 function requireResult(ok: boolean, name: string) {
