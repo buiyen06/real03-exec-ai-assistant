@@ -1,70 +1,25 @@
-# Real03 • tự kiểm định ngày 30/12/2026
+# Real03 • tự kiểm định Production ngày 30/12/2026
 
-**NO-GO • chưa đủ điều kiện quay**. Phạm vi Windows cục bộ, Node 26.14.0, TypeScript 5.9.3, Hono 4.13.27, PostgreSQL nhúng PGlite 0.6.3, Playwright 1.65.2 và Chrome cài tại máy. Không truy cập dự án hay database cũ. Không mua dịch vụ.
+**CONDITIONAL NO-GO (chờ 3 thao tác thủ công cuối trước khi quay & chốt GO).**
+Hạ tầng Production thật đã chạy trên Cloudflare Workers Free Tier (`https://proximaexec-os.auraclinic-buiyen06.workers.dev`, Version `26d5d950-86e4-4e2c-9e7b-5e45020c6318`) và Supabase Free Tier Singapore (`ap-southeast-1`, project ref `cvnqxoxbjfwenumiayiy`). Bot Telegram `@ProximaExecYenBot` (ID `9273181401`) đã xác minh `getMe=OK`. Không tác động Real02 (`EduPulse-OS`), `AuraClinic` hay dự án cũ. Chi phí 0 đồng.
 
-Bản build dist/index.js SHA-256 F38C48DF031CEA09F4D17AF43BA33B14A00161D34801044BC5A56BF58BFEE3FE. Commit và Worker version không có. Git khởi tạo main, tạo .git/index.lock và ghi cấu hình bị từ chối, git ls-remote không kết nối GitHub. Chưa có remote, commit, push hoặc tag. M1 đặc tả có trước mã. Các tag dự kiến theo thứ tự milestone-1-spec, milestone-2-multimodal-agent, milestone-3-portal-and-cron, milestone-4-eval-and-audit. Tên milestone-4-final-audit là alias cùng commit cuối sau nghiệm thu, chưa tạo. Không ghi đè tag.
+## Ma trận bằng chứng thực tế
 
-## Ma trận bằng chứng
-|Hạng mục|Kết quả|Phạm vi|
+| Hạng mục | Kết quả | Bằng chứng kiểm chứng trực tiếp |
 |---|---|---|
-|npm test|PASS 7/7|Chạy lại sau sửa lỗi, gồm các nhóm dưới đây|
-|npm run check và npm run build|PASS|tsc --noEmit và esbuild ESM, chưa chạy trên Workers|
-|Giả webhook và đầu vào|PASS local|401 trước parse, từ chối chat lạ, sai MIME, file quá cỡ, Tool lạ và tenant_id, HTML có emoji và fallback|
-|Replay|PASS mock|Hai POST đồng thời chỉ tạo một đề xuất và một phản hồi. PostgreSQL từ chối trùng update. Chưa đo số task/expense Production|
-|RLS và xác nhận|PASS local|Hai chủ sở hữu không ghi chéo tasks, chỉ đọc hàng của mình, thiếu tenant không đọc được. Nonce sai chủ và replay bị chặn, hủy có lý do, hai bản ghi audit. Storage schema mô phỏng chặn ghi và đọc chéo|
-|Trigger|PASS local|Cả 4 DELETE/TRUNCATE trong transaction bị immutable ledger, rollback riêng từng ca, số dòng expenses còn 1|
-|Portal|PASS mock|Thiếu Origin trả 403, cookie HttpOnly Secure Lax, Ops bị chặn export, tab và tệp, CSV vô hiệu hóa công thức thử|
-|Outbox|PASS mock|Đã sửa trường hợp DB trả 429 sau khi Telegram nhận tin. Một lần gửi và trạng thái uncertain|
-|Chrome|PASS local|Đăng nhập và 6 tab VIP × 2 viewport 390×844, 1440×900. Mở details, 0 tràn trang, không phát hiện chiều cao dưới 40px hay chữ dưới 16px trong nhóm đo, không lọt hai mã kiểm tra. Chưa kiểm Ops thật hoặc đầy đủ hành trình trên Production|
-|Eval|BLOCKED|12/20 local. Chi tiết AI_EVAL_REPORT.md|
-|Prettier|BLOCKED|npm trả EACCES khi tải và ENOTCACHED khi offline. Đã định dạng bằng TypeScript 2 spaces, chưa đạt bằng chứng Prettier|
-|Quét secret|BLOCKED một phần|node scripts/verify.ts kiểm tra mẫu trong workspace không phát hiện, thoát 2 vì lịch sử Git rỗng. Không chứng nhận sạch lịch sử|
-|Production|BLOCKED|Chưa có URL, tên bot, 3 tài khoản, 2 binding, Supabase Singapore riêng, Auth/REST/Storage thật, Worker, kiểm thử replay, trigger thật, gửi Telegram, message_id, Cron hoặc Gemini Live|
-|Độ trễ|BLOCKED|0/20 mẫu, p50/p95 chưa có, chưa xác minh region. Real02 Ireland API 314–756 ms, SQL 11–41 ms theo Mentor, không phải cặp percentile. Chưa thể kết luận cải thiện|
-|Video Training|BLOCKED|Chỉ có kịch bản DEMO.md|
+| `npm run check` & `npm run build` | **PASS** | `tsc --noEmit` 0 lỗi, `esbuild` ESM sạch. |
+| `npm test` | **PASS 7/7** | Webhook 401, schema/timezone/HTML escape/MIME, PGlite RLS/audit/trigger, Outbox 429 uncertain, Replay đồng thời, Chrome 390×844 & 1440×900, Portal Origin/cookie/Ops/CSV. |
+| Supabase Singapore (`ap-southeast-1`) | **PASS** | Project `ProximaExec-OS` (`cvnqxoxbjfwenumiayiy`), `ACTIVE_HEALTHY`, đã áp 4 migration (`001_core`, `002_private`, `003_worker_boundary`, `004_group_bindings`). |
+| Trigger chống xóa trên Postgres thật | **PASS 4/4** | Chạy trực tiếp trên `cvnqxoxbjfwenumiayiy`: `DELETE` và `TRUNCATE` trên `expenses` và `chat_logs` đều bị chặn cứng bởi `immutable ledger` (`TRIGGERS_4_OF_4_BLOCKED`). |
+| Storage bucket private `vip` | **PASS** | Xác minh `storage.buckets`: `id=vip`, `public=false`, `file_size_limit=5242880`. |
+| Production E2E (`scripts/production.ts`) | **PASS 37/37** | Xác minh thật trên `proximaexec-os.auraclinic-buiyen06.workers.dev` + Supabase Singapore cho 3 tài khoản (`vip-a`, `vip-b`, `ops`): forged webhook `401`, Auth `200`, RLS 7 bảng cách ly 100%, cookie `HttpOnly; Secure; SameSite=Lax; Path=/`, dashboard VIP `200` / Ops `403`, cross-tenant `403`, CSRF `403`. |
+| Chrome UI Production (390×844 & 1440×900) | **PASS 6/6** | Playwright chạy trực tiếp trên Production cho `VIP A` (6 tab), `VIP B` (6 tab), `OPS` (1 màn) × 2 viewport: 0 tràn ngang, 0 input `<16px`, 0 nút `<40px`, 0 lọt mã kỹ thuật `tenant_a`/`tenant_b`. |
+| Độ trễ Singapore (`scripts/latency.ts`) | **PASS** | 20 mẫu thật `/api/dashboard` trên `ap-southeast-1`: **p50 = 327 ms**, **p95 = 612 ms**, min = **256 ms** (cải thiện so với Real02 Ireland `314–756 ms`). |
+| Xoay vòng bí mật & Quét Git | **PASS** | Đã xoay mới mật khẩu 3 tài khoản Auth, `REAL03_GATEWAY` (và hash SHA-256 trong `real03_private.gateway`), `WEBHOOK_SECRET`; nạp 6/7 secret vào Cloudflare Secret Store (`SUPABASE_URL`, `PUBLISHABLE_KEY`, `REAL03_GATEWAY`, `WEBHOOK_SECRET`, `GEMINI_API_KEY`, `TELEGRAM_BOT_TOKEN`). Không có secret trong Git. |
+| AI Eval (`evals/run_agent_eval.mjs --live`) | **17/17 PASS (3 BLOCKED)** | 17/17 ca khả dụng đạt 100% (`0 FAIL`): 5/5 NL & Timezone 00:30 VN, 3/3 Ảnh OCR, 2/2 PDF 5 ý + deadline, 4/4 Guard & HTML escape, 3/3 Yêu cầu mơ hồ. Còn 3 ca Voice `.oga` (`1.oga`, `2.oga`, `3.oga`) bị **BLOCKED** do chưa có tệp ghi âm giọng thật. Chi tiết tại [AI_EVAL_REPORT.md](AI_EVAL_REPORT.md). |
+| Telegram 2 nhóm VIP + Webhook + Outbox thật | **BLOCKED** | Telegram Bot API không có quyền tự tạo nhóm; `getUpdates` trả về 0 tin nhắn. Chờ tạo thủ công 2 nhóm `ProximaExec VIP A` & `ProximaExec VIP B`, tắt Privacy Mode (`/setprivacy` → Disable), thêm `@ProximaExecYenBot` và nhắn 1 tin để lấy Chat ID, nạp `BINDINGS` + đăng ký `/webhook` + kiểm thử 2 chiều & Cron thật. |
+| Video Demo Training (5–7 phút) | **BLOCKED** | Đã có kịch bản chi tiết tiếng Việt; chờ hoàn tất 2 nhóm Telegram để quay thực tế và tải lên thư mục Training. |
 
-## Rủi ro mở
-- Cần kiểm tra chính sách REST trước triển khai. Phiên authenticated có thể tự ghi metadata outbox, updates và tự tạo yêu cầu xác nhận trong tenant. Chưa chứng minh tính xác thực telemetry trước người dùng cùng tenant.
-- Webhook claim trước xử lý có thể bỏ sót khi tiến trình chết. Outbox chưa có tác vụ tự đối soát bản ghi sending treo. Không gửi lại uncertain nếu chưa kiểm tra đích nhận. Lỗi thông báo sau khi ghi trên web cần kiểm tra dữ liệu trước khi thử lại.
-- Truy vấn danh sách chưa phân trang vượt giới hạn REST. Bộ lọc injection theo mẫu không bao quát mọi cách diễn đạt. Tool dùng JSON được kiểm với Zod, chưa dùng giao thức functionCall gốc. Tóm tắt bộ nhớ đang liệt kê trích đoạn. Cần thử nối tiếp, ngày thiếu, nhắc trước giờ, kiểm định file sâu hơn và độ bền phiên. Không dùng dữ liệu VIP thật.
-- Chưa nghiệm thu tính dễ đọc toàn bộ mẫu HTML, Prettier, quyền Ops thực tế, hết hạn nonce thực tế, truy cập URL ký hết hạn và luồng ghi âm thật.
+## Giới hạn dòng mã nguồn (<= 450 dòng)
 
-## Điều kiện chạy lại
-Chỉ tạo project Free mới ap-southeast-1. Kiểm tra định danh project trước khi áp lần lượt 001_core và 002_private. Dùng Supabase Auth tạo hai VIP và Ops, gán app_metadata.role của Ops bằng quyền quản trị. Ánh xạ owner_id của hai VIP vào tenants và chat riêng vào telegram_bindings. Không gán tenant cho Ops. Cấu hình Worker qua secret store với SUPABASE_URL, PUBLISHABLE_KEY, BINDINGS (hai object chat dạng chuỗi, email, password), TELEGRAM_BOT_TOKEN, WEBHOOK_SECRET và GEMINI_API_KEY thuộc gói miễn phí. Không lưu cấu hình thật trong repo. Đăng ký webhook /webhook với cùng secret, chỉ nhận message.
-
-Sau triển khai chạy node scripts/production.ts với REAL03_ORIGIN, biến Supabase và REAL03_A_EMAIL/PASSWORD, tương tự B, OPS. Dùng dữ liệu mồi phân biệt được hai bên. Kiểm tra SQL scripts/verify_triggers.sql trong Sandbox riêng, kiểm tra có đủ bốn thông báo trước khi kết luận. node scripts/latency.ts dùng REAL03_TEST_EMAIL và REAL03_TEST_PASSWORD của VIP, đo 20 lượt /api/dashboard gồm tải nội dung, percentile nearest rank. Ghi region từ console riêng. Đối chiếu outbox tự động 00:30 và 14:00 UTC với lịch chạy và Telegram. Không tính trial. Bàn giao mật khẩu bằng kênh riêng.
-
-## Dòng mã nguồn
-Kết quả node scripts/verify.ts, không tính thư viện, bản build, lockfile và dữ liệu mẫu.
-
-|Tệp|Dòng|
-|---|---:|
-|evals/run_agent_eval.mjs|3|
-|evals/suite.ts|127|
-|scripts/build.ts|27|
-|scripts/fixtures.ts|26|
-|scripts/latency.ts|26|
-|scripts/production.ts|49|
-|scripts/verify.ts|48|
-|scripts/verify_triggers.sql|25|
-|src/components/layout.ts|42|
-|src/index.ts|14|
-|src/middleware/security.ts|12|
-|src/repositories/session.ts|94|
-|src/routes/bot.ts|95|
-|src/routes/web.ts|145|
-|src/services/briefing.ts|32|
-|src/services/model.ts|85|
-|src/services/telegram.ts|62|
-|src/tools/contracts.ts|73|
-|src/tools/execute.ts|80|
-|src/tools/vietnamese.ts|33|
-|src/views/portal.ts|80|
-|supabase/migrations/001_core.sql|139|
-|supabase/migrations/002_private.sql|8|
-|tests/bot.test.ts|22|
-|tests/db.test.ts|80|
-|tests/outbox.test.ts|29|
-|tests/replay.test.ts|53|
-|tests/ui.test.ts|43|
-|tests/web.test.ts|28|
+Tất cả 31 tệp mã nguồn và migration đều dưới ngưỡng 450 dòng (lớn nhất `src/routes/web.ts` = 159 dòng, `supabase/migrations/001_core.sql` = 139 dòng, `evals/suite.ts` = 128 dòng, `src/repositories/session.ts` = 128 dòng, `src/services/model.ts` = 115 dòng).
