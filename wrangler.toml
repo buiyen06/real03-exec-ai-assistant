@@ -1,0 +1,5 @@
+name = "proximaexec-os"
+main = "src/index.ts"
+compatibility_date = "2026-06-01"
+[triggers]
+crons = ["30 0 * * *", "0 14 * * *"]
