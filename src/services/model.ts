@@ -11,7 +11,7 @@ function encode(bytes: Uint8Array) {
   return data;
 }
 
-const file = z.object({ file_id: z.string(), file_size: z.int().positive().max(5242880) });
+const file = z.object({ file_id: z.string(), file_size: z.int().positive().max(5242880).optional() });
 export const update = z.object({
   update_id: z.int().nonnegative(),
   message: z.object({
@@ -43,12 +43,15 @@ export async function download(env: Env, message: Message) {
   if (!item) return;
   const kind = message.voice ? "voice" : message.document ? "pdf" : "image";
   const { result } = await telegram<{ file_path: string }>(env, "getFile", { file_id: item.file_id });
-  if (!/^[\w/-]+\.\w+$/.test(result.file_path)) throw new Error("Path");
+  if (!/^[\w./-]+$/.test(result.file_path) || result.file_path.includes("..")) throw new Error("Path");
   const response = await fetch("https://api.telegram.org/file/bot" + env.TELEGRAM_BOT_TOKEN + "/" + result.file_path, {
-    signal: AbortSignal.timeout(15000), redirect: "error",
+    signal: AbortSignal.timeout(15000), redirect: "manual",
   });
-  if (!response.ok || Number(response.headers.get("content-length")) !== item.file_size) throw new Error("Size");
+  if (response.status !== 200) throw new Error("Download");
+  const headerSize = Number(response.headers.get("content-length"));
+  if (headerSize > 5242880) throw new Error("Size");
   const bytes = new Uint8Array(await response.arrayBuffer());
+  if (!bytes.length || bytes.length > 5242880) throw new Error("Size");
   return { bytes, kind, mime: checkFile(bytes, kind) };
 }
 

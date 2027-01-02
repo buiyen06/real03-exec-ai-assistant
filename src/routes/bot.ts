@@ -122,9 +122,10 @@ bot.post("/webhook", async c => {
     if (error instanceof ApiError && error.status === 409) return c.body(null, 200);
     throw error;
   }
-  const result = await answer(session, message, tenant_id).catch(() => ({
-    reply: "Không xử lý được yêu cầu. Vui lòng kiểm tra dữ liệu hoặc mã xác nhận.", tool: "error",
-  }));
+  const result = await answer(session, message, tenant_id).catch((error) => {
+    console.error("BOT_ERROR", error instanceof Error ? error.message : "unknown");
+    return { reply: "Không xử lý được yêu cầu. Vui lòng kiểm tra dữ liệu hoặc mã xác nhận.", tool: "error" };
+  });
   const kind = message.voice ? "voice" : message.photo ? "image" : message.document ? "pdf" : "text";
   const reply = result.reply.trim() || "Chưa có dữ liệu.";
   await session.db("chat_logs", "POST", {
