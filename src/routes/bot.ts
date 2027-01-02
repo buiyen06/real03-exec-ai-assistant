@@ -45,7 +45,10 @@ async function answer(session: Session, message: Message, tenant_id: string) {
     reply: reply.replace(/Để lưu trong 5 phút,[\s\S]*/g, ""),
   }));
   const tasks = await session.db<Task>("tasks?done=eq.false&order=due_at&limit=10");
-  const result: Awaited<ReturnType<typeof propose>> = local?.action ? { calls: [local.action] } : await propose(session.env.GEMINI_API_KEY, input, day(clock), [history, tasks], media);
+  const openTasks = tasks.map(({ id, title, due_at }) => ({ id, title, due_at }));
+  const result: Awaited<ReturnType<typeof propose>> = local?.action
+    ? { calls: [local.action] }
+    : await propose(session.env.GEMINI_API_KEY, input, day(clock), { history, open_tasks: openTasks }, media);
   const lines = [...(result.summary ?? [])];
   if (result.transcript) lines.unshift("Bản ghi âm · " + result.transcript);
   const writes = [];
