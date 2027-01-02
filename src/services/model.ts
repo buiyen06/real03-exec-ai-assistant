@@ -80,7 +80,7 @@ export async function propose(key: string, text: string, today: string, context:
 {calls:[],transcript?:string,summary?:string[],missing?:"time"|"amount"|"phone"|"detail"}.
 Chỉ trả transcript khi có voice, chỉ trả summary (đúng 5 ý) khi có pdf, chỉ trả missing khi thiếu thông tin. Không trả khóa rỗng hoặc null.
 Mỗi call có tool và các trường phẳng:
-upsert_task: title, due_at dạng YYYY-MM-DDTHH:MM:00+07:00, id UUID (BẮT BUỘC truyền đúng id từ open_tasks khi người dùng yêu cầu đổi/dời/sửa lịch đã có như "đổi lịch đó sang 16h", giữ nguyên title gốc và ngày nếu chỉ đổi giờ; KHÔNG tạo mới khi đang đổi lịch cũ);
+upsert_task: title, due_at dạng YYYY-MM-DDTHH:MM:00+07:00, id UUID (khi đổi/dời lịch không nêu tên cụ thể như "đổi lịch đó sang 16h": BẮT BUỘC ưu tiên đúng recent_confirmed_task.id nếu recent_confirmed_task khác null và khớp lượt hội thoại mới nhất ở cuối history, giữ nguyên title gốc và ngày nếu chỉ đổi giờ; nếu recent_confirmed_task là null và có nhiều hơn 1 lịch trong open_tasks khiến mơ hồ thì BẮT BUỘC trả {"calls":[],"missing":"detail"}, TUYỆT ĐỐI KHÔNG tự chọn nhầm lịch khác; nếu nêu rõ tên lịch thì chỉ chọn đúng lịch khớp tên trong open_tasks);
 query_tasks: from, to; query_expenses: from, to, category?; log_expense: vendor, amount VND số nguyên, spent_on, category;
 upsert_contact: name, phone (bắt đầu 0), company?, position?, email?; search_contacts: keyword; summarize_memory.
 Ngày YYYY-MM-DD. Khi hỏi "tháng này" luôn dùng từ ngày 01 đến ngày cuối tháng (vd tháng 01/2027: from "2027-01-01", to "2027-01-31").

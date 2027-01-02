@@ -17,6 +17,31 @@ const questions = {
 const help = "/today Lịch hôm nay\n/expenses Chi tháng này\n/contacts Tên đối tác\n/help Hướng dẫn";
 type Message = z.infer<typeof update>["message"];
 
+export function findRecentTask(
+  audits: { payload: { tool?: string; id?: string; title?: string; due_at?: string }[] }[],
+  openTasks: { id: string; title: string; due_at: string }[],
+) {
+  for (const row of audits) {
+    const items = Array.isArray(row.payload) ? [...row.payload].reverse() : [];
+    for (const item of items) {
+      if (item?.tool !== "upsert_task") continue;
+      if (item.id) {
+        const byId = openTasks.find((t) => t.id === item.id);
+        if (byId) return byId;
+      }
+      if (item.title && item.due_at) {
+        const targetTime = Date.parse(item.due_at);
+        const matches = openTasks.filter(
+          (t) => t.title === item.title && Date.parse(t.due_at) === targetTime,
+        );
+        if (matches.length >= 1) return matches.at(-1)!;
+      }
+      return null;
+    }
+  }
+  return null;
+}
+
 async function answer(session: Session, message: Message, tenant_id: string) {
   const input = message.text?.trim() ?? "";
   const clock = new Date();
@@ -39,16 +64,28 @@ async function answer(session: Session, message: Message, tenant_id: string) {
     attachment_id = file.id;
   }
   if (local?.missing) return { reply: questions[local.missing], tool: "question" };
-  const logs = await session.db<Log>("chat_logs?order=created_at.desc&limit=10");
-  const history = logs.map(({ input, reply }) => ({
+  const [logs, tasks, audits] = await Promise.all([
+    session.db<Log>("chat_logs?order=created_at.desc&limit=10"),
+    session.db<Task>("tasks?done=eq.false&order=due_at&limit=50"),
+    session.db<{ payload: { tool?: string; id?: string; title?: string; due_at?: string }[] }>(
+      "audit?order=created_at.desc&limit=5",
+    ),
+  ]);
+  const history = logs.reverse().map(({ input, reply }) => ({
     input: input.replace(/\/confirm .*/g, "Xác nhận"),
     reply: reply.replace(/Để lưu trong 5 phút,[\s\S]*/g, ""),
   }));
-  const tasks = await session.db<Task>("tasks?done=eq.false&order=due_at&limit=10");
   const openTasks = tasks.map(({ id, title, due_at }) => ({ id, title, due_at }));
+  const recentConfirmedTask = findRecentTask(audits, openTasks);
   const result: Awaited<ReturnType<typeof propose>> = local?.action
     ? { calls: [local.action] }
-    : await propose(session.env.GEMINI_API_KEY, input, day(clock), { history, open_tasks: openTasks }, media);
+    : await propose(
+      session.env.GEMINI_API_KEY,
+      input,
+      day(clock),
+      { history, open_tasks: openTasks, recent_confirmed_task: recentConfirmedTask },
+      media,
+    );
   const lines = [...(result.summary ?? [])];
   if (result.transcript) lines.unshift("Bản ghi âm · " + result.transcript);
   const writes = [];
