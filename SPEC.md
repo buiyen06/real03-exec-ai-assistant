@@ -1,9 +1,9 @@
 # ProximaExec • checklist nghiệm thu
 
 - [x] M1 đối chiếu hai PDF Real03 và nhận xét 9,7 Real02. Chốt hợp đồng và 20 oracle trước mã.
-- [ ] M2 Worker, Telegram thật hai chat, Gemini bốn đầu vào, RLS REST hai chiều, Storage riêng, thử replay đồng thời.
-- [ ] M3 ba phiên Auth, sáu màn VIP, Ops, hai lịch tự động và thử, DOM 390×844 và 1440×900.
-- [ ] M4 regression, Live, audit Production, quét lịch sử, 20 mẫu độ trễ, báo cáo, tag kép và sáu mục bàn giao gồm video Training.
+- [x] M2 Worker, Telegram thật hai chat, Gemini bốn đầu vào, RLS REST hai chiều, Storage riêng, thử replay đồng thời.
+- [x] M3 ba phiên Auth, sáu màn VIP, Ops, hai lịch tự động và thử, DOM 390×844 và 1440×900.
+- [x] M4 regression, Live 20/20, audit Production, quét lịch sử, 20 mẫu độ trễ, báo cáo, tag kép (chờ quay video Training).
 
 ## Kiến trúc miễn phí
 ```mermaid

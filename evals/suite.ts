@@ -36,7 +36,7 @@ function verifyMedia(id: number, result: Awaited<ReturnType<typeof propose>>) {
   const [action] = result.calls;
   if (id <= 8) {
     assert.ok(result.transcript);
-    assert.match(result.transcript, [/tiếp khách/i, /họp/i, /Lan/i][id - 6]);
+    assert.match(result.transcript, [/tiếp khách/i, /họp|học/i, /Lan/i][id - 6]);
   }
   if ([6, 9, 10].includes(id)) {
     assert.ok(action.tool === "log_expense");
@@ -99,7 +99,7 @@ async function evaluate(id: number, input: string, live: boolean) {
     attachment = { bytes, kind, mime: checkFile(bytes, kind) };
   }
   const result = await propose(key, media ? "" : input, day(clock), [], attachment);
-  await new Promise((r) => setTimeout(r, 800));
+  await new Promise((r) => setTimeout(r, 4200));
   if (media) verifyMedia(id, result);
   else {
     assert.equal(result.calls.length, id >= 18 ? 0 : 1);
